@@ -167,3 +167,10 @@ docker build -t buddy-app .
 docker run -d -p 8080:8080 -e "ConnectionStrings__BuddyDbConnection=<YOUR_SQL_CONNECTION_STRING>" buddy-app
 ```
 Then access the app on `http://localhost:8080`.
+
+
+Log with this details: 
+<img width="495" height="215" alt="image" src="https://github.com/user-attachments/assets/cf1781a6-4d85-4ffa-a3cc-3d77700232cd" />
+
+
+Project link : https://term-firewire-worthy-elect.trycloudflare.com
