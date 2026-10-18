@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Buddy Social</title>
+    <link rel="stylesheet" href="css/auth.css">
+    <script src="js/theme.js"></script>
+    <script src="js/auth.js"></script>
+</head>
+<body>
+    <!-- Theme Toggle -->
+    <button class="auth-theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+        <span class="theme-icon"></span>
+    </button>
+
+    <!-- Background Shapes -->
+    <div class="auth-shape shape-1"></div>
+    <div class="auth-shape shape-2"></div>
+
+    <div class="auth-wrapper">
+        <!-- Left Hero Area -->
+        <div class="auth-hero">
+            <div class="auth-hero-content">
+                <h2>Connect & Share With Friends</h2>
+                <p>Buddy makes it easy and fun to stay connected with your favorite people, explore new ideas, and discover inspiring projects.</p>
+                <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80" alt="Buddy Social" class="auth-hero-graphic">
+            </div>
+        </div>
+
+        <!-- Right Form Area -->
+        <div class="auth-form-container">
+            <div class="auth-brand">
+                <svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <rect width="32" height="32" rx="8" fill="#377DFF"/>
+                    <path d="M10 16C10 12.6863 12.6863 10 16 10C19.3137 10 22 12.6863 22 16C22 19.3137 19.3137 22 16 22H10V16Z" fill="white"/>
+                    <circle cx="16" cy="16" r="3" fill="#377DFF"/>
+                </svg>
+                Buddy
+            </div>
+
+            <p class="auth-greeting">Welcome back</p>
+            <h1 class="auth-title">Login to your account</h1>
+
+            <button type="button" class="btn-google" onclick="fillDemoCredentials()">
+                <svg width="18" height="18" viewBox="0 0 24 24">
+                    <path fill="#4285F4" d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.66-5.17 3.66-9.17z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.33 24 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.18 0 9.99 0 12s.45 3.82 1.25 5.42l4.03-3.15z"/>
+                    <path fill="#EA4335" d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z"/>
+                </svg>
+                <span>Or use Demo Credentials</span>
+            </button>
+
+            <div class="auth-divider">
+                <span>Or login with email</span>
+            </div>
+
+            <div id="authAlert" class="auth-alert"></div>
+
+            <form id="loginForm">
+                <div class="form-group">
+                    <label class="form-label" for="loginEmail">Email</label>
+                    <input type="email" id="loginEmail" class="form-input" placeholder="e.g. dylan@figma.com" required value="dylan@figma.com">
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="loginPassword">Password</label>
+                    <input type="password" id="loginPassword" class="form-input" placeholder="Enter password" required value="password123">
+                </div>
+
+                <div class="form-options">
+                    <label class="checkbox-label">
+                        <input type="checkbox" id="rememberMe" checked>
+                        <span>Remember me</span>
+                    </label>
+                    <a href="#" class="forgot-link" onclick="alert('Password reset link has been dispatched in demo mode!')">Forgot password?</a>
+                </div>
+
+                <button type="submit" id="submitBtn" class="btn-submit">Login now</button>
+            </form>
+
+            <div class="auth-footer">
+                Don't have an account? <a href="register.html">Create New Account</a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function fillDemoCredentials() {
+            document.getElementById('loginEmail').value = 'dylan@figma.com';
+            document.getElementById('loginPassword').value = 'password123';
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value;
+            const alertBox = document.getElementById('authAlert');
+            const submitBtn = document.getElementById('submitBtn');
+
+            alertBox.className = 'auth-alert';
+            alertBox.style.display = 'none';
+
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Logging in...';
+
+            try {
+                const user = await Auth.login(email, password);
+                alertBox.className = 'auth-alert success';
+                alertBox.textContent = `Welcome back, ${user.fullName}! Redirecting to feed...`;
+                alertBox.style.display = 'block';
+
+                setTimeout(() => {
+                    window.location.href = 'feed.html';
+                }, 700);
+            } catch (err) {
+                alertBox.className = 'auth-alert danger';
+                alertBox.textContent = err.message || 'Login failed. Please check credentials.';
+                alertBox.style.display = 'block';
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login now';
+            }
+        });
+    </script>
+</body>
+</html>

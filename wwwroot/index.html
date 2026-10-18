@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Buddy - Social Network</title>
+    <script>
+        // Redirect based on session
+        const user = localStorage.getItem('buddy_user');
+        if (user) {
+            window.location.replace('feed.html');
+        } else {
+            window.location.replace('login.html');
+        }
+    </script>
+</head>
+<body>
+    <div style="font-family: sans-serif; display: flex; justify-content: center; align-items: center; height: 100vh; color: #666;">
+        <p>Redirecting to Buddy...</p>
+    </div>
+</body>
+</html>
