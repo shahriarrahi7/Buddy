@@ -123,19 +123,54 @@ BEGIN
 END
 GO
 
+-- 8. Create SavedPosts Table
+IF OBJECT_ID(N'dbo.SavedPosts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SavedPosts (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL,
+        PostId INT NOT NULL,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT UQ_SavedPosts_UserPost UNIQUE (UserId, PostId),
+        CONSTRAINT FK_SavedPosts_Users FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_SavedPosts_Posts FOREIGN KEY (PostId) REFERENCES dbo.Posts(Id) ON DELETE CASCADE
+    );
+END
+GO
+
+-- 9. Create Messages Table
+IF OBJECT_ID(N'dbo.Messages', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Messages (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        SenderId INT NOT NULL,
+        ReceiverId INT NOT NULL,
+        Content NVARCHAR(MAX) NOT NULL,
+        IsRead BIT NOT NULL DEFAULT 0,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_Messages_Sender FOREIGN KEY (SenderId) REFERENCES dbo.Users(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_Messages_Receiver FOREIGN KEY (ReceiverId) REFERENCES dbo.Users(Id) ON DELETE NO ACTION
+    );
+END
+GO
+
 -- Seed sample data if empty
 IF NOT EXISTS (SELECT 1 FROM dbo.Users)
 BEGIN
-    -- SHA256 of 'password123' is 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f'
+    -- Base64 SHA-256 hashes (upgraded automatically to PBKDF2 on login):
+    --   'password123' => '75K3eLr+dx6JJFuJ7LwIpEpOFmwGZZkRiB84PURz6U8='
+    --   'password'    => 'XohImNooBHFR0OVvjcYpJ3NgPQ1qq73WKhHvch0VQtg='
     INSERT INTO dbo.Users (Email, PasswordHash, FullName, Title, AvatarUrl, IsOnline)
-    VALUES 
-    ('dylan@figma.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'Dylan Field', 'CEO of Figma', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', 1),
-    ('steve@apple.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'Steve Jobs', 'CEO of Apple', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', 0),
-    ('ryan@linkedin.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'Ryan Roslansky', 'CEO of Linkedin', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', 1),
-    ('karim@buddy.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'Karim Saif', 'Senior Product Designer', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80', 1),
-    ('radovan@trophy.com', 'ef92b778bafe771e89245b89ecbc08a44a4e166c06659911881f383d4473e94f', 'Radovan SkillArena', 'Founder & CEO at Trophy', 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80', 1);
+    VALUES
+    ('dylan@figma.com', '75K3eLr+dx6JJFuJ7LwIpEpOFmwGZZkRiB84PURz6U8=', 'Dylan Field', 'CEO of Figma', 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80', 1),
+    ('admin@buddy.com', 'XohImNooBHFR0OVvjcYpJ3NgPQ1qq73WKhHvch0VQtg=', 'System Admin', 'Platform Administrator', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80', 1),
+    ('steve@apple.com', '75K3eLr+dx6JJFuJ7LwIpEpOFmwGZZkRiB84PURz6U8=', 'Steve Jobs', 'CEO of Apple', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', 0),
+    ('ryan@linkedin.com', '75K3eLr+dx6JJFuJ7LwIpEpOFmwGZZkRiB84PURz6U8=', 'Ryan Roslansky', 'CEO of Linkedin', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', 1),
+    ('karim@buddy.com', '75K3eLr+dx6JJFuJ7LwIpEpOFmwGZZkRiB84PURz6U8=', 'Karim Saif', 'Senior Product Designer', 'https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80', 1),
+    ('radovan@trophy.com', '75K3eLr+dx6JJFuJ7LwIpEpOFmwGZZkRiB84PURz6U8=', 'Radovan SkillArena', 'Founder & CEO at Trophy', 'https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80', 1);
 
     DECLARE @DylanId INT = (SELECT Id FROM dbo.Users WHERE Email = 'dylan@figma.com');
+    DECLARE @AdminId INT = (SELECT Id FROM dbo.Users WHERE Email = 'admin@buddy.com');
     DECLARE @SteveId INT = (SELECT Id FROM dbo.Users WHERE Email = 'steve@apple.com');
     DECLARE @RyanId INT = (SELECT Id FROM dbo.Users WHERE Email = 'ryan@linkedin.com');
     DECLARE @KarimId INT = (SELECT Id FROM dbo.Users WHERE Email = 'karim@buddy.com');
@@ -177,9 +212,9 @@ BEGIN
     -- Insert Notifications
     INSERT INTO dbo.Notifications (UserId, SenderName, AvatarUrl, Message, HighlightText, TimeAgo, IsRead)
     VALUES
-    (@DylanId, 'Steve Jobs', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', 'posted a link in your timeline.', 'Steve Jobs', '42 minutes ago', 0),
-    (@DylanId, 'Admin', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80', 'An admin changed the name of the group to', 'Freelancer USA', '1 hour ago', 0),
-    (@DylanId, 'Ryan Roslansky', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', 'reacted to your status update.', 'Ryan Roslansky', '2 hours ago', 1);
+    (@DylanId, 'Steve Jobs', 'https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80', 'posted a link in your timeline.', 'Design Summit', '42 minutes ago', 0),
+    (@DylanId, 'Admin', 'https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80', 'changed the name of the group to', 'Freelancer USA', '1 hour ago', 0),
+    (@DylanId, 'Ryan Roslansky', 'https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80', 'reacted to your status update.', 'Design Systems', '2 hours ago', 1);
 
     -- Insert Friendships
     INSERT INTO dbo.Friendships (UserId, FriendId, Status)
@@ -188,5 +223,11 @@ BEGIN
     (@DylanId, @RyanId, 'Accepted'),
     (@DylanId, @KarimId, 'Accepted'),
     (@DylanId, @RadovanId, 'Accepted');
+
+    -- Insert Messages
+    INSERT INTO dbo.Messages (SenderId, ReceiverId, Content, IsRead)
+    VALUES
+    (@KarimId, @DylanId, 'Hey Dylan! Did you get a chance to check out the Healthy Tracking prototype?', 0),
+    (@RyanId, @DylanId, 'Loved your post on design systems at scale. Let''s catch up soon!', 0);
 END
 GO

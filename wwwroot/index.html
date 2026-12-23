@@ -5,11 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Buddy - Social Network</title>
     <script>
-        // Redirect based on session
-        const user = localStorage.getItem('buddy_user');
-        if (user) {
-            window.location.replace('feed.html');
-        } else {
+        try {
+            const raw = localStorage.getItem('buddy_user') || sessionStorage.getItem('buddy_user');
+            const user = raw ? JSON.parse(raw) : null;
+            if (user && user.id) {
+                window.location.replace('feed.html');
+            } else {
+                localStorage.removeItem('buddy_user');
+                sessionStorage.removeItem('buddy_user');
+                window.location.replace('login.html');
+            }
+        } catch (e) {
+            localStorage.removeItem('buddy_user');
+            sessionStorage.removeItem('buddy_user');
             window.location.replace('login.html');
         }
     </script>

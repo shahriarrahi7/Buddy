@@ -109,10 +109,45 @@ namespace BuddyApp.Models
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     }
 
+    public class SavedPost
+    {
+        public int Id { get; set; }
+        public int UserId { get; set; }
+        public int PostId { get; set; }
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [JsonIgnore]
+        public User? User { get; set; }
+        [JsonIgnore]
+        public Post? Post { get; set; }
+    }
+
+    public class Message
+    {
+        public int Id { get; set; }
+        public int SenderId { get; set; }
+        public int ReceiverId { get; set; }
+        public string Content { get; set; } = string.Empty;
+        public bool IsRead { get; set; } = false;
+        public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
+
+        [JsonIgnore]
+        public User? Sender { get; set; }
+        [JsonIgnore]
+        public User? Receiver { get; set; }
+    }
+
     // DTOs
     public record RegisterDto(string Email, string Password, string? FullName);
     public record LoginDto(string Email, string Password);
+    public record LogoutDto(int? UserId);
+    public record UpdateProfileDto(int UserId, string FullName, string? Title, string? AvatarUrl);
+    public record ChangePasswordDto(int UserId, string CurrentPassword, string NewPassword);
     public record CreatePostDto(string? Title, string Content, string? ImageUrl, string? Privacy);
+    public record UpdatePostDto(int UserId, string? Title, string Content, string? ImageUrl, string? Privacy);
     public record CreateCommentDto(string Content);
-    public record ReactDto(string ReactionType);
+    public record ReactDto(string? ReactionType);
+    public record CreateStoryDto(string ImageUrl);
+    public record FriendActionDto(int UserId, int FriendId);
+    public record SendMessageDto(int SenderId, int ReceiverId, string Content);
 }

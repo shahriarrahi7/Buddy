@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Buddy")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Release")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ce4b6362cc704f962615492edbcc481224bcd37b")]
 [assembly: System.Reflection.AssemblyProductAttribute("Buddy")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Buddy")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

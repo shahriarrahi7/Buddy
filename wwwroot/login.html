@@ -12,7 +12,7 @@
 
 <body>
     <!-- Theme Toggle -->
-    <button class="auth-theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+    <button class="auth-theme-toggle" type="button" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
         <span class="theme-icon"></span>
     </button>
 
@@ -24,7 +24,7 @@
         <!-- Left Hero Area -->
         <div class="auth-hero">
             <div class="auth-hero-content">
-                <h2>Connect & Share With Friends</h2>
+                <h2>Connect &amp; Share With Friends</h2>
                 <p>Buddy makes it easy and fun to stay connected with your favorite people, explore new ideas, and
                     discover inspiring projects.</p>
                 <img src="https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80"
@@ -59,26 +59,24 @@
                     <path fill="#EA4335"
                         d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.33 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98z" />
                 </svg>
-                <span>Or use Demo Credentials</span>
+                <span>Use Demo Account (dylan@figma.com)</span>
             </button>
 
             <div class="auth-divider">
                 <span>Or login with email</span>
             </div>
 
-            <div id="authAlert" class="auth-alert"></div>
+            <div id="authAlert" class="auth-alert" role="alert"></div>
 
             <form id="loginForm">
                 <div class="form-group">
                     <label class="form-label" for="loginEmail">Email</label>
-                    <input type="email" id="loginEmail" class="form-input" placeholder="Email" required
-                        value="[EMAIL_ADDRESS] ">
+                    <input type="email" id="loginEmail" class="form-input" placeholder="you@example.com" required autocomplete="email">
                 </div>
 
                 <div class="form-group">
                     <label class="form-label" for="loginPassword">Password</label>
-                    <input type="password" id="loginPassword" class="form-input" placeholder="Enter password" required
-                        value="password123">
+                    <input type="password" id="loginPassword" class="form-input" placeholder="Enter your password" required autocomplete="current-password">
                 </div>
 
                 <div class="form-options">
@@ -86,12 +84,15 @@
                         <input type="checkbox" id="rememberMe" checked>
                         <span>Remember me</span>
                     </label>
-                    <a href="#" class="forgot-link"
-                        onclick="alert('Password reset link has been dispatched in demo mode!')">Forgot password?</a>
+                    <a href="#" class="forgot-link" onclick="showForgotHelp(event)">Forgot password?</a>
                 </div>
 
                 <button type="submit" id="submitBtn" class="btn-submit">Login now</button>
             </form>
+
+            <p class="auth-demo-hint">
+                Demo: <code>dylan@figma.com</code> / <code>password123</code> &bull; Admin: <code>admin@buddy.com</code> / <code>password</code>
+            </p>
 
             <div class="auth-footer">
                 Don't have an account? <a href="register.html">Create New Account</a>
@@ -100,37 +101,56 @@
     </div>
 
     <script>
+        // Redirect if already signed in
+        if (Auth.getUser()) {
+            window.location.replace('feed.html');
+        }
+
+        function showAlert(type, message) {
+            const alertBox = document.getElementById('authAlert');
+            alertBox.className = `auth-alert ${type}`;
+            alertBox.textContent = message;
+            alertBox.style.display = 'block';
+        }
+
         function fillDemoCredentials() {
-            document.getElementById('loginEmail').value = 'Email';
-            document.getElementById('loginPassword').value = 'password';
+            document.getElementById('loginEmail').value = 'dylan@figma.com';
+            document.getElementById('loginPassword').value = 'password123';
+            showAlert('success', 'Demo credentials filled! Click "Login now" to continue.');
+        }
+
+        function showForgotHelp(e) {
+            e.preventDefault();
+            showAlert('info', 'Use demo account dylan@figma.com / password123 (or admin@buddy.com / password), or create a new account below.');
         }
 
         document.getElementById('loginForm').addEventListener('submit', async function (e) {
             e.preventDefault();
             const email = document.getElementById('loginEmail').value.trim();
             const password = document.getElementById('loginPassword').value;
+            const rememberMe = document.getElementById('rememberMe').checked;
             const alertBox = document.getElementById('authAlert');
             const submitBtn = document.getElementById('submitBtn');
 
             alertBox.className = 'auth-alert';
             alertBox.style.display = 'none';
 
+            if (!email || !password) {
+                showAlert('danger', 'Please enter both email and password.');
+                return;
+            }
+
             submitBtn.disabled = true;
             submitBtn.textContent = 'Logging in...';
 
             try {
-                const user = await Auth.login(email, password);
-                alertBox.className = 'auth-alert success';
-                alertBox.textContent = `Welcome back, ${user.fullName}! Redirecting to feed...`;
-                alertBox.style.display = 'block';
-
+                const user = await Auth.login(email, password, rememberMe);
+                showAlert('success', `Welcome back, ${user.fullName}! Redirecting to feed...`);
                 setTimeout(() => {
                     window.location.href = 'feed.html';
-                }, 700);
+                }, 400);
             } catch (err) {
-                alertBox.className = 'auth-alert danger';
-                alertBox.textContent = err.message || 'Login failed. Please check credentials.';
-                alertBox.style.display = 'block';
+                showAlert('danger', err.message || 'Login failed. Please check your credentials.');
                 submitBtn.disabled = false;
                 submitBtn.textContent = 'Login now';
             }

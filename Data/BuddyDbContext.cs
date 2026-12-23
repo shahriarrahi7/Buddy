@@ -16,6 +16,8 @@ namespace BuddyApp.Data
         public DbSet<Story> Stories => Set<Story>();
         public DbSet<Notification> Notifications => Set<Notification>();
         public DbSet<Friendship> Friendships => Set<Friendship>();
+        public DbSet<SavedPost> SavedPosts => Set<SavedPost>();
+        public DbSet<Message> Messages => Set<Message>();
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
@@ -88,6 +90,34 @@ namespace BuddyApp.Data
             {
                 entity.HasKey(f => f.Id);
                 entity.HasIndex(f => new { f.UserId, f.FriendId }).IsUnique();
+            });
+
+            modelBuilder.Entity<SavedPost>(entity =>
+            {
+                entity.HasKey(s => s.Id);
+                entity.HasIndex(s => new { s.UserId, s.PostId }).IsUnique();
+                entity.HasOne(s => s.Post)
+                      .WithMany()
+                      .HasForeignKey(s => s.PostId)
+                      .OnDelete(DeleteBehavior.Cascade);
+                entity.HasOne(s => s.User)
+                      .WithMany()
+                      .HasForeignKey(s => s.UserId)
+                      .OnDelete(DeleteBehavior.NoAction);
+            });
+
+            modelBuilder.Entity<Message>(entity =>
+            {
+                entity.HasKey(m => m.Id);
+                entity.Property(m => m.Content).IsRequired();
+                entity.HasOne(m => m.Sender)
+                      .WithMany()
+                      .HasForeignKey(m => m.SenderId)
+                      .OnDelete(DeleteBehavior.NoAction);
+                entity.HasOne(m => m.Receiver)
+                      .WithMany()
+                      .HasForeignKey(m => m.ReceiverId)
+                      .OnDelete(DeleteBehavior.NoAction);
             });
         }
     }

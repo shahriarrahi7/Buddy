@@ -2,35 +2,134 @@ using System;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
+using Microsoft.EntityFrameworkCore;
 using BuddyApp.Models;
 
 namespace BuddyApp.Data
 {
     public static class DbInitializer
     {
+        private const int Pbkdf2Iterations = 100_000;
+        private const int SaltSize = 16;
+        private const int KeySize = 32;
+
         public static string HashPassword(string password)
         {
-            using var sha256 = SHA256.Create();
-            var bytes = sha256.ComputeHash(Encoding.UTF8.GetBytes(password));
+            var salt = RandomNumberGenerator.GetBytes(SaltSize);
+            var hash = Rfc2898DeriveBytes.Pbkdf2(
+                Encoding.UTF8.GetBytes(password),
+                salt,
+                Pbkdf2Iterations,
+                HashAlgorithmName.SHA256,
+                KeySize);
+
+            return $"pbkdf2${Pbkdf2Iterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+        }
+
+        public static string HashPasswordLegacySha256(string password)
+        {
+            var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(password));
             return Convert.ToBase64String(bytes);
+        }
+
+        public static bool VerifyPassword(string password, string storedHash)
+        {
+            if (string.IsNullOrEmpty(password) || string.IsNullOrEmpty(storedHash))
+                return false;
+
+            if (storedHash.StartsWith("pbkdf2$", StringComparison.Ordinal))
+            {
+                var parts = storedHash.Split('$');
+                if (parts.Length != 4) return false;
+                if (!int.TryParse(parts[1], out var iterations) || iterations < 10_000) return false;
+
+                try
+                {
+                    var salt = Convert.FromBase64String(parts[2]);
+                    var expectedHash = Convert.FromBase64String(parts[3]);
+                    var actualHash = Rfc2898DeriveBytes.Pbkdf2(
+                        Encoding.UTF8.GetBytes(password),
+                        salt,
+                        iterations,
+                        HashAlgorithmName.SHA256,
+                        expectedHash.Length);
+
+                    return CryptographicOperations.FixedTimeEquals(actualHash, expectedHash);
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+
+            // Backward compatibility with legacy Base64 SHA-256 hashes (existing BuddyDb seed)
+            var legacyBase64 = HashPasswordLegacySha256(password);
+            if (CryptographicOperations.FixedTimeEquals(
+                Encoding.UTF8.GetBytes(legacyBase64),
+                Encoding.UTF8.GetBytes(storedHash)))
+            {
+                return true;
+            }
+
+            return false;
         }
 
         public static void Initialize(BuddyDbContext context)
         {
             context.Database.EnsureCreated();
 
-            if (context.Users.Any())
+            // Ensure newer tables exist on previously created BuddyDb databases
+            EnsureAdditionalTables(context);
+
+            if (!context.Users.Any())
             {
-                return; // DB has already been seeded
+                SeedInitialData(context);
             }
 
-            var defaultPassword = HashPassword("password123");
-            var simplePassword = HashPassword("password");
+            if (!context.Messages.Any())
+            {
+                SeedInitialMessages(context);
+            }
+        }
 
+        private static void EnsureAdditionalTables(BuddyDbContext context)
+        {
+            const string sql = @"
+IF OBJECT_ID(N'dbo.SavedPosts', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.SavedPosts (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        UserId INT NOT NULL,
+        PostId INT NOT NULL,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT UQ_SavedPosts_UserPost UNIQUE (UserId, PostId),
+        CONSTRAINT FK_SavedPosts_Users FOREIGN KEY (UserId) REFERENCES dbo.Users(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_SavedPosts_Posts FOREIGN KEY (PostId) REFERENCES dbo.Posts(Id) ON DELETE CASCADE
+    );
+END;
+
+IF OBJECT_ID(N'dbo.Messages', N'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Messages (
+        Id INT IDENTITY(1,1) PRIMARY KEY,
+        SenderId INT NOT NULL,
+        ReceiverId INT NOT NULL,
+        Content NVARCHAR(MAX) NOT NULL,
+        IsRead BIT NOT NULL DEFAULT 0,
+        CreatedAt DATETIME2 NOT NULL DEFAULT SYSUTCDATETIME(),
+        CONSTRAINT FK_Messages_Sender FOREIGN KEY (SenderId) REFERENCES dbo.Users(Id) ON DELETE NO ACTION,
+        CONSTRAINT FK_Messages_Receiver FOREIGN KEY (ReceiverId) REFERENCES dbo.Users(Id) ON DELETE NO ACTION
+    );
+END;";
+            context.Database.ExecuteSqlRaw(sql);
+        }
+
+        private static void SeedInitialData(BuddyDbContext context)
+        {
             var dylan = new User
             {
                 Email = "dylan@figma.com",
-                PasswordHash = defaultPassword,
+                PasswordHash = HashPassword("password123"),
                 FullName = "Dylan Field",
                 Title = "CEO of Figma",
                 AvatarUrl = "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=150&auto=format&fit=crop&q=80",
@@ -41,7 +140,7 @@ namespace BuddyApp.Data
             var admin = new User
             {
                 Email = "admin@buddy.com",
-                PasswordHash = simplePassword,
+                PasswordHash = HashPassword("password"),
                 FullName = "System Admin",
                 Title = "Platform Administrator",
                 AvatarUrl = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
@@ -52,7 +151,7 @@ namespace BuddyApp.Data
             var steve = new User
             {
                 Email = "steve@apple.com",
-                PasswordHash = defaultPassword,
+                PasswordHash = HashPassword("password123"),
                 FullName = "Steve Jobs",
                 Title = "CEO of Apple",
                 AvatarUrl = "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=150&auto=format&fit=crop&q=80",
@@ -63,7 +162,7 @@ namespace BuddyApp.Data
             var ryan = new User
             {
                 Email = "ryan@linkedin.com",
-                PasswordHash = defaultPassword,
+                PasswordHash = HashPassword("password123"),
                 FullName = "Ryan Roslansky",
                 Title = "CEO of Linkedin",
                 AvatarUrl = "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=150&auto=format&fit=crop&q=80",
@@ -74,7 +173,7 @@ namespace BuddyApp.Data
             var karim = new User
             {
                 Email = "karim@buddy.com",
-                PasswordHash = defaultPassword,
+                PasswordHash = HashPassword("password123"),
                 FullName = "Karim Saif",
                 Title = "Senior Product Designer",
                 AvatarUrl = "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=150&auto=format&fit=crop&q=80",
@@ -85,7 +184,7 @@ namespace BuddyApp.Data
             var radovan = new User
             {
                 Email = "radovan@trophy.com",
-                PasswordHash = defaultPassword,
+                PasswordHash = HashPassword("password123"),
                 FullName = "Radovan SkillArena",
                 Title = "Founder & CEO at Trophy",
                 AvatarUrl = "https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150&auto=format&fit=crop&q=80",
@@ -97,8 +196,7 @@ namespace BuddyApp.Data
             context.SaveChanges();
 
             // Seed Stories
-            var stories = new[]
-            {
+            context.Stories.AddRange(
                 new Story
                 {
                     UserId = dylan.Id,
@@ -131,8 +229,7 @@ namespace BuddyApp.Data
                     ImageUrl = "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=600&auto=format&fit=crop&q=80",
                     CreatedAt = DateTime.UtcNow.AddHours(-8)
                 }
-            };
-            context.Stories.AddRange(stories);
+            );
 
             // Seed Posts
             var post1 = new Post
@@ -195,7 +292,7 @@ namespace BuddyApp.Data
                 }
             );
 
-            // Seed Notifications for Dylan Field (the primary logged in demo user)
+            // Seed Notifications for Dylan Field (the primary demo user)
             context.Notifications.AddRange(
                 new Notification
                 {
@@ -203,7 +300,7 @@ namespace BuddyApp.Data
                     SenderName = "Steve Jobs",
                     AvatarUrl = steve.AvatarUrl,
                     Message = "posted a link in your timeline.",
-                    HighlightText = "Steve Jobs",
+                    HighlightText = "Design Summit",
                     TimeAgo = "42 minutes ago",
                     IsRead = false
                 },
@@ -211,8 +308,8 @@ namespace BuddyApp.Data
                 {
                     UserId = dylan.Id,
                     SenderName = "Admin",
-                    AvatarUrl = "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?w=150&auto=format&fit=crop&q=80",
-                    Message = "An admin changed the name of the group",
+                    AvatarUrl = admin.AvatarUrl,
+                    Message = "changed the name of the group to",
                     HighlightText = "Freelancer USA",
                     TimeAgo = "1 hour ago",
                     IsRead = false
@@ -223,7 +320,7 @@ namespace BuddyApp.Data
                     SenderName = "Ryan Roslansky",
                     AvatarUrl = ryan.AvatarUrl,
                     Message = "reacted to your latest status update.",
-                    HighlightText = "Ryan Roslansky",
+                    HighlightText = "Design Systems",
                     TimeAgo = "2 hours ago",
                     IsRead = true
                 },
@@ -232,8 +329,8 @@ namespace BuddyApp.Data
                     UserId = dylan.Id,
                     SenderName = "Karim Saif",
                     AvatarUrl = karim.AvatarUrl,
-                    Message = "commented on Healthy Tracking App post.",
-                    HighlightText = "Karim Saif",
+                    Message = "commented on",
+                    HighlightText = "Healthy Tracking App",
                     TimeAgo = "3 hours ago",
                     IsRead = true
                 }
@@ -245,6 +342,36 @@ namespace BuddyApp.Data
                 new Friendship { UserId = dylan.Id, FriendId = ryan.Id, Status = "Accepted" },
                 new Friendship { UserId = dylan.Id, FriendId = karim.Id, Status = "Accepted" },
                 new Friendship { UserId = dylan.Id, FriendId = radovan.Id, Status = "Accepted" }
+            );
+
+            context.SaveChanges();
+        }
+
+        private static void SeedInitialMessages(BuddyDbContext context)
+        {
+            var dylan = context.Users.FirstOrDefault(u => u.Email == "dylan@figma.com");
+            var karim = context.Users.FirstOrDefault(u => u.Email == "karim@buddy.com");
+            var ryan = context.Users.FirstOrDefault(u => u.Email == "ryan@linkedin.com");
+
+            if (dylan == null || karim == null) return;
+
+            context.Messages.AddRange(
+                new Message
+                {
+                    SenderId = karim.Id,
+                    ReceiverId = dylan.Id,
+                    Content = "Hey Dylan! Did you get a chance to check out the Healthy Tracking prototype?",
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-35)
+                },
+                new Message
+                {
+                    SenderId = ryan?.Id ?? karim.Id,
+                    ReceiverId = dylan.Id,
+                    Content = "Loved your post on design systems at scale. Let's catch up soon!",
+                    IsRead = false,
+                    CreatedAt = DateTime.UtcNow.AddMinutes(-18)
+                }
             );
 
             context.SaveChanges();

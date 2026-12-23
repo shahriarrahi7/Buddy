@@ -3,19 +3,22 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Buddy - Feed & Social Timeline</title>
+    <title>Buddy - Feed &amp; Social Timeline</title>
     <link rel="stylesheet" href="css/style.css">
     <script src="js/theme.js"></script>
     <script src="js/auth.js"></script>
     <script src="js/app.js"></script>
 </head>
 <body>
+    <!-- Toast Notifications -->
+    <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
     <!-- App Header -->
     <header class="app-header">
         <div class="header-container">
             <!-- Brand & Search -->
             <div class="brand-section">
-                <a href="feed.html" class="brand-logo">
+                <a href="feed.html" class="brand-logo" onclick="event.preventDefault(); switchFeedView('all');">
                     <svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
                         <rect width="32" height="32" rx="8" fill="#377DFF"/>
                         <path d="M10 16C10 12.6863 12.6863 10 16 10C19.3137 10 22 12.6863 22 16C22 19.3137 19.3137 22 16 22H10V16Z" fill="white"/>
@@ -26,39 +29,39 @@
 
                 <div class="header-search">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-                    <input type="search" id="headerSearchInput" placeholder="input search text...">
+                    <input type="search" id="headerSearchInput" placeholder="Search posts or people...">
                 </div>
             </div>
 
             <!-- Header Nav Icons & Profile -->
             <div class="header-nav">
                 <!-- Theme Toggle -->
-                <button class="theme-switch-btn" onclick="toggleTheme()" title="Switch Dark/Light Theme">
+                <button class="theme-switch-btn" type="button" onclick="toggleTheme()" title="Switch Dark/Light Theme">
                     <span class="theme-icon"></span>
                 </button>
 
                 <!-- Home Feed -->
-                <a href="feed.html" class="nav-icon-btn active" title="Feed">
+                <button type="button" class="nav-icon-btn active" id="navFeedBtn" onclick="switchFeedView('all')" title="Feed">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-                </a>
+                </button>
 
-                <!-- Friend Requests -->
-                <button class="nav-icon-btn" onclick="alert('Viewing Friend Requests')" title="Friend Requests">
+                <!-- Find Friends -->
+                <button type="button" class="nav-icon-btn" id="navFriendsBtn" onclick="switchFeedView('friends')" title="Friends &amp; People">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
                 </button>
 
                 <!-- Notifications -->
                 <div class="user-menu-wrapper">
-                    <button class="nav-icon-btn" id="notificationBtn" onclick="toggleNotificationDropdown()" title="Notifications">
+                    <button type="button" class="nav-icon-btn" id="notificationBtn" onclick="toggleNotificationDropdown()" title="Notifications">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
-                        <span class="badge" id="notificationBadge">0</span>
+                        <span class="badge" id="notificationBadge" style="display:none;">0</span>
                     </button>
 
                     <!-- Notifications Dropdown -->
                     <div class="dropdown-menu notification-dropdown" id="notificationDropdown">
                         <div class="notification-header">
                             <h3>Notifications</h3>
-                            <button class="mark-read-btn" onclick="markAllNotificationsRead()">Mark all as read</button>
+                            <button type="button" class="mark-read-btn" onclick="markAllNotificationsRead()">Mark all as read</button>
                         </div>
                         <div class="notification-list" id="notificationList">
                             <!-- Populated dynamically via app.js -->
@@ -67,15 +70,15 @@
                 </div>
 
                 <!-- Messages -->
-                <button class="nav-icon-btn" onclick="alert('Instant Messenger demo')" title="Messages">
+                <button type="button" class="nav-icon-btn" id="messagesBtn" onclick="openMessagesModal()" title="Messages">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
-                    <span class="badge">2</span>
+                    <span class="badge" id="messagesBadge" style="display:none;">0</span>
                 </button>
 
                 <!-- Current User Menu -->
                 <div class="user-menu-wrapper">
-                    <button class="user-profile-trigger" id="profileBtn" onclick="toggleProfileDropdown()">
-                        <img src="" alt="Profile" class="user-avatar current-user-avatar">
+                    <button type="button" class="user-profile-trigger" id="profileBtn" onclick="toggleProfileDropdown()">
+                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80" alt="Profile" class="user-avatar current-user-avatar">
                         <span class="user-name-title current-user-name">Loading...</span>
                         <svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10l5 5 5-5z"/></svg>
                     </button>
@@ -83,24 +86,29 @@
                     <!-- Profile Dropdown -->
                     <div class="dropdown-menu profile-dropdown" id="profileDropdown">
                         <div class="profile-dropdown-header">
-                            <img src="" alt="Profile" class="current-user-avatar">
+                            <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80" alt="Profile" class="current-user-avatar">
                             <div class="profile-dropdown-info">
                                 <h4 class="current-user-name">Loading...</h4>
                                 <p class="current-user-title">Member</p>
                             </div>
                         </div>
 
-                        <a href="#" class="dropdown-item" onclick="alert('Settings modal')">
+                        <button type="button" class="dropdown-item" onclick="openProfileModal()">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-                            Settings
-                        </a>
+                            Edit Profile &amp; Settings
+                        </button>
 
-                        <a href="#" class="dropdown-item" onclick="alert('Help & Support documentation')">
+                        <button type="button" class="dropdown-item" onclick="switchFeedView('saved'); closeAllDropdowns();">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
+                            Saved Bookmarks
+                        </button>
+
+                        <button type="button" class="dropdown-item" onclick="openHelpModal()">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-                            Help & Support
-                        </a>
+                            Help &amp; Support
+                        </button>
 
-                        <button class="dropdown-item danger" onclick="Auth.logout()">
+                        <button type="button" class="dropdown-item danger" onclick="Auth.logout()">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                             Log Out
                         </button>
@@ -119,62 +127,53 @@
                 <h3 class="sidebar-title">Explore</h3>
                 <ul class="explore-list">
                     <li>
-                        <a href="#" class="explore-link active">
+                        <button type="button" class="explore-link active" data-view="all" onclick="switchFeedView('all')">
                             <span class="explore-link-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
-                                Learning
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                                News Feed
                             </span>
-                            <span class="explore-badge">New</span>
-                        </a>
+                        </button>
                     </li>
                     <li>
-                        <a href="#" class="explore-link">
+                        <button type="button" class="explore-link" data-view="mine" onclick="switchFeedView('mine')">
                             <span class="explore-link-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-                                Insights
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                                My Posts
                             </span>
-                        </a>
+                        </button>
                     </li>
                     <li>
-                        <a href="#" class="explore-link">
-                            <span class="explore-link-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
-                                Find friends
-                            </span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="#" class="explore-link">
+                        <button type="button" class="explore-link" data-view="saved" onclick="switchFeedView('saved')">
                             <span class="explore-link-left">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
                                 Bookmarks
                             </span>
-                        </a>
+                        </button>
                     </li>
                     <li>
-                        <a href="#" class="explore-link">
+                        <button type="button" class="explore-link" data-view="friends" onclick="switchFeedView('friends')">
                             <span class="explore-link-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-                                Groups
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="8.5" cy="7" r="4"/><line x1="20" y1="8" x2="20" y2="14"/><line x1="23" y1="11" x2="17" y2="11"/></svg>
+                                Find Friends
                             </span>
-                        </a>
+                        </button>
                     </li>
                     <li>
-                        <a href="#" class="explore-link">
+                        <button type="button" class="explore-link" data-view="insights" onclick="switchFeedView('insights')">
                             <span class="explore-link-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="8" cy="12" r="2"/><path d="M15 9v6"/><path d="M18 12h-6"/></svg>
-                                Gaming
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+                                Insights
                             </span>
-                            <span class="explore-badge">New</span>
-                        </a>
+                            <span class="explore-badge">Live</span>
+                        </button>
                     </li>
                     <li>
-                        <a href="#" class="explore-link">
+                        <button type="button" class="explore-link" onclick="openMessagesModal()">
                             <span class="explore-link-left">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-                                Save post
+                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                                Messages
                             </span>
-                        </a>
+                        </button>
                     </li>
                 </ul>
             </div>
@@ -183,7 +182,7 @@
             <div class="sidebar-box">
                 <h3 class="sidebar-title">
                     Suggested People
-                    <a href="#" onclick="alert('Viewing all suggestions')">See All</a>
+                    <a href="#" onclick="event.preventDefault(); switchFeedView('friends');">See All</a>
                 </h3>
                 <div id="suggestedContainer">
                     <!-- Populated dynamically via app.js -->
@@ -194,18 +193,18 @@
             <div class="sidebar-box">
                 <h3 class="sidebar-title">
                     Events
-                    <a href="#" onclick="alert('Viewing all events')">See all</a>
                 </h3>
                 <div class="event-card">
-                    <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80" class="event-img" alt="Event">
+                    <img src="https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=600&auto=format&fit=crop&q=80" class="event-img" alt="Design Systems Summit">
                     <div class="event-details">
                         <div class="event-date-badge">
                             <span class="day">10</span>
                             <span class="month">Jul</span>
                         </div>
                         <div class="event-info">
-                            <h5>Design Systems Summit 2026</h5>
-                            <p>17 People Going &bull; <a href="#" style="color: var(--primary); font-weight: 600;">Going</a></p>
+                            <h5>Design Systems Summit</h5>
+                            <p id="eventCountText">17 People Going</p>
+                            <button type="button" class="event-rsvp-btn" id="eventRsvpBtn" onclick="toggleEventRsvp()">Mark Going</button>
                         </div>
                     </div>
                 </div>
@@ -219,20 +218,35 @@
                 <!-- Populated dynamically via app.js -->
             </div>
 
+            <!-- View Header Banner (shown for Bookmarks / My Posts / Friends / Insights) -->
+            <div id="viewBanner" class="view-banner" style="display:none;"></div>
+
             <!-- Post Creator -->
-            <div class="post-creator-box">
+            <div class="post-creator-box" id="postCreatorBox">
                 <form id="postCreatorForm">
                     <div class="creator-top">
-                        <img src="" alt="Avatar" class="current-user-avatar">
+                        <img src="https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?w=150&auto=format&fit=crop&q=80" alt="Avatar" class="current-user-avatar">
                         <div style="flex: 1;">
-                            <input type="text" id="postTitleInput" placeholder="Post topic/title (optional)" style="width: 100%; padding: 8px 12px; margin-bottom: 8px; border-radius: var(--radius-sm); border: 1px solid var(--border-color); background: var(--bg-input); color: var(--text-primary); font-size: 0.9rem; outline: none;">
+                            <div class="creator-title-row">
+                                <input type="text" id="postTitleInput" placeholder="Post topic/title (optional)" maxlength="180">
+                                <select id="postPrivacySelect" aria-label="Post privacy">
+                                    <option value="Public">Public</option>
+                                    <option value="Friends">Friends</option>
+                                    <option value="Only Me">Only Me</option>
+                                </select>
+                            </div>
                             <textarea id="postContentInput" class="creator-textarea" placeholder="Write something on your mind..." required></textarea>
                         </div>
                     </div>
 
                     <!-- Hidden Image URL input toggle -->
                     <div class="image-input-row" id="imageInputRow">
-                        <input type="url" id="postImageUrlInput" placeholder="Paste image URL (e.g. https://images.unsplash.com/...)">
+                        <input type="url" id="postImageUrlInput" placeholder="Paste image URL (https://...)">
+                    </div>
+
+                    <div id="postImagePreview" class="image-preview-wrap" style="display:none;">
+                        <img id="postImagePreviewImg" src="" alt="Preview">
+                        <button type="button" class="remove-preview-btn" onclick="clearPostImagePreview()" title="Remove image">&times;</button>
                     </div>
 
                     <div class="creator-bottom">
@@ -241,26 +255,25 @@
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#0acf83" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
                                 Photo
                             </button>
-                            <button type="button" class="action-btn" onclick="alert('Video upload simulation ready!')">
-                                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ef4444" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg>
-                                Video
-                            </button>
-                            <button type="button" class="action-btn" onclick="alert('Event creation dialog')">
+                            <button type="button" class="action-btn" onclick="applyPostTemplate('event')">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
                                 Event
                             </button>
-                            <button type="button" class="action-btn" onclick="alert('Article draft editor')">
+                            <button type="button" class="action-btn" onclick="applyPostTemplate('article')">
                                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#377dff" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
                                 Article
                             </button>
                         </div>
-                        <button type="submit" class="btn-post">
+                        <button type="submit" id="publishPostBtn" class="btn-post">
                             <span>Post</span>
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                         </button>
                     </div>
                 </form>
             </div>
+
+            <!-- Dynamic Secondary Views (Friends / Insights) -->
+            <div id="secondaryViewContainer" style="display:none;"></div>
 
             <!-- Feed Post Items -->
             <div id="postsContainer">
@@ -271,33 +284,21 @@
         <!-- Right Sidebar -->
         <aside class="right-sidebar">
             <!-- You Might Like -->
-            <div class="sidebar-box">
+            <div class="sidebar-box" id="youMightLikeBox">
                 <h3 class="sidebar-title">
                     You Might Like
-                    <a href="#" onclick="alert('Viewing all suggestions')">See All</a>
+                    <a href="#" onclick="event.preventDefault(); switchFeedView('friends');">See All</a>
                 </h3>
-                <div class="user-card-item">
-                    <div class="user-card-left">
-                        <div class="user-card-avatar">
-                            <img src="https://images.unsplash.com/photo-1492562080023-ab3db95bfbce?w=150" alt="Radovan SkillArena">
-                        </div>
-                        <div class="user-card-meta">
-                            <h4>Radovan SkillArena</h4>
-                            <p>Founder & CEO at Trophy</p>
-                        </div>
-                    </div>
-                    <div style="display: flex; gap: 6px;">
-                        <button class="btn-sm-connect" style="background: var(--bg-input); color: var(--text-secondary);" onclick="this.parentElement.parentElement.remove()">Ignore</button>
-                        <button class="btn-sm-connect" onclick="this.textContent = 'Followed'; this.disabled = true;">Follow</button>
-                    </div>
+                <div id="youMightLikeContainer">
+                    <!-- Loaded dynamically via app.js -->
                 </div>
             </div>
 
             <!-- Your Friends List -->
             <div class="sidebar-box">
                 <div class="sidebar-title">
-                    Your Friends
-                    <a href="#" onclick="alert('Viewing full friends list')">See All</a>
+                    <span>Your Friends <span id="friendsCountPill" class="count-pill">0</span></span>
+                    <a href="#" onclick="event.preventDefault(); switchFeedView('friends');">Manage</a>
                 </div>
                 <div class="header-search" style="width: 100%; margin-bottom: 14px;">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -309,5 +310,166 @@
             </div>
         </aside>
     </main>
+
+    <!-- =================================================================
+         MODALS
+         ================================================================= -->
+
+    <!-- Create Story Modal -->
+    <div class="modal-backdrop" id="createStoryModal" role="dialog" aria-modal="true" aria-labelledby="createStoryTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="createStoryTitle">Share a New Story</h3>
+                <button type="button" class="modal-close" onclick="closeModal('createStoryModal')">&times;</button>
+            </div>
+            <form id="createStoryForm" class="modal-body">
+                <label class="modal-label" for="storyImageUrlInput">Image URL (https://)</label>
+                <input type="url" id="storyImageUrlInput" class="modal-input" placeholder="https://images.unsplash.com/..." required>
+                <div class="story-presets">
+                    <span>Quick presets:</span>
+                    <button type="button" class="preset-chip" onclick="setStoryPreset('https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=600&auto=format&fit=crop&q=80')">Workspace</button>
+                    <button type="button" class="preset-chip" onclick="setStoryPreset('https://images.unsplash.com/photo-1519389950473-47ba0277781c?w=600&auto=format&fit=crop&q=80')">Teamwork</button>
+                    <button type="button" class="preset-chip" onclick="setStoryPreset('https://images.unsplash.com/photo-1501785888041-af3ef285b470?w=600&auto=format&fit=crop&q=80')">Travel</button>
+                </div>
+                <div id="storyPreviewWrap" class="story-preview-box" style="display:none;">
+                    <img id="storyPreviewImg" src="" alt="Story preview">
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('createStoryModal')">Cancel</button>
+                    <button type="submit" class="btn-post">Publish Story</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- View Story Modal -->
+    <div class="modal-backdrop" id="viewStoryModal" role="dialog" aria-modal="true">
+        <div class="modal-card story-viewer-card">
+            <div class="story-viewer-header">
+                <div class="story-viewer-author">
+                    <img id="viewerStoryAvatar" src="" alt="Author">
+                    <div>
+                        <h4 id="viewerStoryName"></h4>
+                        <span id="viewerStoryTime"></span>
+                    </div>
+                </div>
+                <div style="display:flex; gap:8px; align-items:center;">
+                    <button type="button" class="btn-sm-danger" id="viewerDeleteStoryBtn" style="display:none;" onclick="deleteCurrentViewedStory()">Delete</button>
+                    <button type="button" class="modal-close light" onclick="closeModal('viewStoryModal')">&times;</button>
+                </div>
+            </div>
+            <img id="viewerStoryImg" src="" alt="Story" class="story-viewer-img">
+        </div>
+    </div>
+
+    <!-- Edit Post Modal -->
+    <div class="modal-backdrop" id="editPostModal" role="dialog" aria-modal="true" aria-labelledby="editPostTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="editPostTitle">Edit Post</h3>
+                <button type="button" class="modal-close" onclick="closeModal('editPostModal')">&times;</button>
+            </div>
+            <form id="editPostForm" class="modal-body">
+                <input type="hidden" id="editPostId">
+                <label class="modal-label" for="editPostTitleInput">Topic / Title</label>
+                <input type="text" id="editPostTitleInput" class="modal-input" maxlength="180">
+
+                <label class="modal-label" for="editPostContentInput">Content</label>
+                <textarea id="editPostContentInput" class="creator-textarea" required></textarea>
+
+                <label class="modal-label" for="editPostImageInput">Image URL (optional)</label>
+                <input type="url" id="editPostImageInput" class="modal-input" placeholder="https://...">
+
+                <label class="modal-label" for="editPostPrivacySelect">Privacy</label>
+                <select id="editPostPrivacySelect" class="modal-input">
+                    <option value="Public">Public</option>
+                    <option value="Friends">Friends</option>
+                    <option value="Only Me">Only Me</option>
+                </select>
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('editPostModal')">Cancel</button>
+                    <button type="submit" class="btn-post">Save Changes</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Profile Settings Modal -->
+    <div class="modal-backdrop" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="profileModalTitle">Edit Profile &amp; Settings</h3>
+                <button type="button" class="modal-close" onclick="closeModal('profileModal')">&times;</button>
+            </div>
+            <form id="profileForm" class="modal-body">
+                <div class="profile-preview-row">
+                    <img id="profilePreviewImg" src="" alt="Avatar preview">
+                    <div>
+                        <strong id="profilePreviewEmail"></strong>
+                        <p class="muted-small">Changes update immediately across Buddy.</p>
+                    </div>
+                </div>
+                <label class="modal-label" for="profileFullNameInput">Full Name</label>
+                <input type="text" id="profileFullNameInput" class="modal-input" required maxlength="100">
+
+                <label class="modal-label" for="profileTitleInput">Bio / Title</label>
+                <input type="text" id="profileTitleInput" class="modal-input" placeholder="e.g. Product Designer" maxlength="150">
+
+                <label class="modal-label" for="profileAvatarInput">Avatar URL</label>
+                <input type="url" id="profileAvatarInput" class="modal-input" placeholder="https://...">
+
+                <div class="modal-footer">
+                    <button type="button" class="btn-secondary" onclick="closeModal('profileModal')">Cancel</button>
+                    <button type="submit" class="btn-post">Save Profile</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Messages Modal -->
+    <div class="modal-backdrop" id="messagesModal" role="dialog" aria-modal="true" aria-labelledby="messagesModalTitle">
+        <div class="modal-card messages-modal-card">
+            <div class="modal-header">
+                <h3 id="messagesModalTitle">Direct Messages</h3>
+                <button type="button" class="modal-close" onclick="closeModal('messagesModal')">&times;</button>
+            </div>
+            <div class="messages-layout">
+                <div class="messages-contacts" id="messagesContactsList"></div>
+                <div class="messages-thread-panel">
+                    <div class="messages-thread-header" id="messagesThreadHeader">Select a contact to start chatting</div>
+                    <div class="messages-thread-body" id="messagesThreadBody">
+                        <div class="empty-state-sm">Pick anyone on the left to read or send messages.</div>
+                    </div>
+                    <form id="sendMessageForm" class="messages-compose">
+                        <input type="text" id="messageContentInput" placeholder="Write a message..." disabled autocomplete="off">
+                        <button type="submit" class="btn-post" id="sendMessageBtn" disabled>Send</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Help Modal -->
+    <div class="modal-backdrop" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpModalTitle">
+        <div class="modal-card">
+            <div class="modal-header">
+                <h3 id="helpModalTitle">Help &amp; Tips</h3>
+                <button type="button" class="modal-close" onclick="closeModal('helpModal')">&times;</button>
+            </div>
+            <div class="modal-body help-body">
+                <ul>
+                    <li><strong>Reactions:</strong> Hover or click the reaction button to switch between Like, Heart, and Haha.</li>
+                    <li><strong>Bookmarks:</strong> Open the <code>&hellip;</code> menu on any post to save it to Bookmarks.</li>
+                    <li><strong>Stories:</strong> Click <em>Your Story</em> to publish a story with a custom image URL or preset.</li>
+                    <li><strong>Friends &amp; Chat:</strong> Connect with suggested people and chat directly from Messages.</li>
+                    <li><strong>Shortcuts:</strong> Press <code>Esc</code> to close any open modal or dropdown.</li>
+                </ul>
+                <div class="modal-footer">
+                    <button type="button" class="btn-post" onclick="closeModal('helpModal')">Got it</button>
+                </div>
+            </div>
+        </div>
+    </div>
 </body>
 </html>
