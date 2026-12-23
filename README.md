@@ -84,6 +84,7 @@ A social networking web platform inspired by modern social media interfaces ("Bu
 Double-click `run.bat` or run:
 ```bash
 dotnet run --urls "http://127.0.0.1:5188"
+Local host link -- http://localhost:5188.
 ```
 Then open **`http://127.0.0.1:5188`** in your browser. (Running via Visual Studio / `launchSettings.json` uses **`http://localhost:5055`**.)
 
